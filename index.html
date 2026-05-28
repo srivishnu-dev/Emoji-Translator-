@@ -497,7 +497,7 @@
   <header>
     <div class="logo">🌐</div>
     <h1>Emoji Translator</h1>
-    <p class="subtitle">Text ↔ Emoji · Powered by AI</p>
+    <p class="subtitle">Text ↔ Emoji </p>
   </header>
 
   <!-- mode switch -->
@@ -551,7 +551,7 @@
     <div class="history-list" id="historyList"></div>
   </div>
 
-  <footer>Built with HTML · CSS · JS · Claude AI</footer>
+  <footer>Built with HTML · CSS · JS </footer>
 
   <script>
     // track current mode
@@ -559,6 +559,86 @@
 
     // load history from localStorage (so it persists on refresh)
     let translationHistory = JSON.parse(localStorage.getItem('emojiHistory') || '[]');
+
+    // configure a local proxy API endpoint
+    const API_URL = '/api/translate';
+    const API_KEY = ''; // not used for local proxy; backend uses env ANTHROPIC_API_KEY if configured
+
+    function isApiAvailable() {
+      return API_URL.trim() !== '';
+    }
+
+    function getApiHeaders() {
+      return {
+        'Content-Type': 'application/json'
+      };
+    }
+
+    function offlineTranslate(text) {
+      return currentMode === 'text2emoji'
+        ? simpleTextToEmoji(text)
+        : simpleEmojiToText(text);
+    }
+
+    const wordToEmoji = {
+      love: '❤️',
+      pizza: '🍕',
+      beach: '🏖️',
+      party: '🎉',
+      fire: '🔥',
+      money: '💰',
+      music: '🎵',
+      travel: '✈️',
+      movie: '🎬',
+      coffee: '☕',
+      happy: '😀',
+      sad: '😢',
+      cool: '😎',
+      ok: '👍',
+      home: '🏠',
+      food: '🍽️',
+      cat: '🐱',
+      dog: '🐶',
+      sleep: '😴'
+    };
+
+    const emojiToPhrase = {
+      '😀': 'happy',
+      '❤️': 'in love',
+      '🍕': 'pizza',
+      '🏖️': 'at the beach',
+      '🎉': 'celebrating',
+      '🔥': 'excited',
+      '💰': 'money',
+      '🎵': 'music',
+      '✈️': 'traveling',
+      '🎬': 'watching a movie',
+      '☕': 'drinking coffee',
+      '😢': 'feeling sad',
+      '😎': 'feeling cool',
+      '👍': 'giving a thumbs up',
+      '🏠': 'at home',
+      '🍽️': 'eating',
+      '🐱': 'a cat',
+      '🐶': 'a dog',
+      '😴': 'sleepy'
+    };
+
+    function simpleTextToEmoji(text) {
+      const normalized = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ');
+      const words = normalized.split(/\s+/).filter(Boolean);
+      const emojis = words.map(word => wordToEmoji[word] || '').filter(Boolean);
+      return emojis.length ? [...new Set(emojis)].join(' ') : '🙂';
+    }
+
+    function simpleEmojiToText(input) {
+      const chars = [...input.matchAll(/(\p{Extended_Pictographic})/gu)].map(m => m[0]);
+      const phrases = chars.map(emoji => emojiToPhrase[emoji] || emoji);
+      if (!phrases.length) {
+        return 'Could not decode these emojis. Try simpler emoji combinations.';
+      }
+      return `It looks like ${phrases.slice(0, 6).join(', ')}.`;
+    }
 
     // switch between the two modes
     function switchMode(mode) {
@@ -621,7 +701,7 @@
       spinner.style.display = 'block';
       label.textContent = 'Translating...';
 
-      // build prompt based on mode
+      // build prompt based on mode only for remote API usage
       let prompt;
       if (currentMode === 'text2emoji') {
         prompt = `Translate this text into expressive emojis only. Use multiple emojis to capture the meaning and emotion. Return ONLY emojis, no words or explanation.\n\nText: "${userInput}"`;
@@ -629,40 +709,58 @@
         prompt = `Decode these emojis and explain what they mean in casual English. Keep it short (1-2 sentences) and fun.\n\nEmojis: "${userInput}"`;
       }
 
-      try {
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: 'claude-sonnet-4-20250514',
-            max_tokens: 1000,
-            messages: [
-              { role: 'user', content: prompt }
-            ]
-          })
-        });
+      let result;
+      let usedOfflineFallback = false;
 
-        const data = await res.json();
-        const result = data.content?.[0]?.text?.trim() || '❌ Something went wrong';
+      if (isApiAvailable()) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: getApiHeaders(),
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 1000,
+              messages: [
+                { role: 'user', content: prompt }
+              ]
+            })
+          });
 
-        displayOutput(result);
-        saveToHistory(userInput, result);
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
 
-        // emoji rain only for text→emoji mode
-        if (currentMode === 'text2emoji') {
-          doEmojiRain(result);
+          const data = await res.json();
+          result = data.content?.[0]?.text?.trim() || '';
+        } catch (err) {
+          console.error('API error:', err);
+          usedOfflineFallback = true;
+          result = offlineTranslate(userInput);
         }
-
-      } catch (err) {
-        console.error('API error:', err);
-        displayOutput('⚠️ Network error. Please try again.');
-      } finally {
-        btn.disabled = false;
-        spinner.style.display = 'none';
-        label.textContent = '✨ Translate';
+      } else {
+        usedOfflineFallback = true;
+        result = offlineTranslate(userInput);
       }
+
+      if (usedOfflineFallback) {
+        showToast('Using offline fallback translation.');
+      }
+
+      if (!result) {
+        result = currentMode === 'text2emoji'
+          ? '🙂' : 'Could not decode the emojis.';
+      }
+
+      displayOutput(result);
+      saveToHistory(userInput, result);
+
+      if (currentMode === 'text2emoji') {
+        doEmojiRain(result);
+      }
+
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      label.textContent = '✨ Translate';
     }
 
     // show result with typewriter animation

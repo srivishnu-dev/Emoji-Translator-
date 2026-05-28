@@ -30,10 +30,29 @@ The app sends your text to the Anthropic Claude API and gets back an emoji trans
 ## Setup
 
 1. Clone the repo
-2. Open `index.html` in your browser
-3. Start translating!
+2. Install dependencies:
 
-> Note: Requires an Anthropic API key configured on the backend/proxy.
+```bash
+npm install
+```
+
+3. Start the local server:
+
+- macOS / Linux:
+
+```bash
+ANTHROPIC_API_KEY=your_key_here npm start
+```
+
+- Windows (PowerShell):
+
+```powershell
+$env:ANTHROPIC_API_KEY='your_key_here'; npm start
+```
+
+If you don't set `ANTHROPIC_API_KEY`, the server will run with a local offline fallback for translations.
+
+Open `http://localhost:3000` in your browser to use the app.
 
 ## Screenshots
 
