@@ -52,6 +52,8 @@ $env:ANTHROPIC_API_KEY='your_key_here'; npm start
 
 If you don't set `ANTHROPIC_API_KEY`, the server will run with a local offline fallback for translations.
 
+When deployed as a static site (for example on GitHub Pages), the app also uses the built-in offline fallback instead of calling `/api/translate`.
+
 Open `http://localhost:3000` in your browser to use the app.
 
 ## Screenshots

@@ -564,8 +564,14 @@
     const API_URL = '/api/translate';
     const API_KEY = ''; // not used for local proxy; backend uses env ANTHROPIC_API_KEY if configured
 
+    // When deployed as a static site (GitHub Pages or file://), use local fallback only.
+    const useRemoteApi = !(
+      location.protocol === 'file:' ||
+      location.hostname.endsWith('github.io')
+    );
+
     function isApiAvailable() {
-      return API_URL.trim() !== '';
+      return useRemoteApi && API_URL.trim() !== '';
     }
 
     function getApiHeaders() {
