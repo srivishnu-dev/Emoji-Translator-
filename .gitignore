@@ -1,0 +1,30 @@
+# Node modules
+node_modules/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env files
+.env
+
+# Lock files (optional to ignore)
+# package-lock.json
+
+# OS files
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+
+# Build outputs
+dist/
+build/
+
+# Test files
+test-request.js
+
+# Temporary
+*.tmp
