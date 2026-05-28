@@ -560,25 +560,7 @@
     // load history from localStorage (so it persists on refresh)
     let translationHistory = JSON.parse(localStorage.getItem('emojiHistory') || '[]');
 
-    // configure a local proxy API endpoint
-    const API_URL = '/api/translate';
-    const API_KEY = ''; // not used for local proxy; backend uses env ANTHROPIC_API_KEY if configured
-
-    // When deployed as a static site (GitHub Pages or file://), use local fallback only.
-    const useRemoteApi = !(
-      location.protocol === 'file:' ||
-      location.hostname.endsWith('github.io')
-    );
-
-    function isApiAvailable() {
-      return useRemoteApi && API_URL.trim() !== '';
-    }
-
-    function getApiHeaders() {
-      return {
-        'Content-Type': 'application/json'
-      };
-    }
+    // This version is static-friendly and always uses the offline translation fallback.
 
     function offlineTranslate(text) {
       return currentMode === 'text2emoji'
@@ -707,46 +689,8 @@
       spinner.style.display = 'block';
       label.textContent = 'Translating...';
 
-      // build prompt based on mode only for remote API usage
-      let prompt;
-      if (currentMode === 'text2emoji') {
-        prompt = `Translate this text into expressive emojis only. Use multiple emojis to capture the meaning and emotion. Return ONLY emojis, no words or explanation.\n\nText: "${userInput}"`;
-      } else {
-        prompt = `Decode these emojis and explain what they mean in casual English. Keep it short (1-2 sentences) and fun.\n\nEmojis: "${userInput}"`;
-      }
-
-      let result;
-      let usedOfflineFallback = false;
-
-      if (isApiAvailable()) {
-        try {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            headers: getApiHeaders(),
-            body: JSON.stringify({
-              model: 'claude-sonnet-4-20250514',
-              max_tokens: 1000,
-              messages: [
-                { role: 'user', content: prompt }
-              ]
-            })
-          });
-
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-
-          const data = await res.json();
-          result = data.content?.[0]?.text?.trim() || '';
-        } catch (err) {
-          console.error('API error:', err);
-          usedOfflineFallback = true;
-          result = offlineTranslate(userInput);
-        }
-      } else {
-        usedOfflineFallback = true;
-        result = offlineTranslate(userInput);
-      }
+      let result = offlineTranslate(userInput);
+      let usedOfflineFallback = true;
 
       if (usedOfflineFallback) {
         showToast('Using offline fallback translation.');

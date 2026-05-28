@@ -18,7 +18,9 @@ Just open `index.html` in your browser. No build step needed.
 
 ## How It Works
 
-The app sends your text to the Anthropic Claude API and gets back an emoji translation (or text explanation). Everything runs in the browser with plain HTML, CSS, and JavaScript.
+This version of the app is fully static-friendly: it uses a built-in offline translation fallback for both text→emoji and emoji→text. That means it works on GitHub Pages and other static hosts without a backend.
+
+If you want richer AI translations, you can still run the optional local server with an Anthropic key.
 
 ## Tech Stack
 
