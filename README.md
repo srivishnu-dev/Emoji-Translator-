@@ -1,0 +1,52 @@
+# Emoji Translator 🌐
+
+A fun web app that translates text into emojis (and back) using the Claude AI API.
+
+## Features
+
+- **Text → Emoji** — converts any sentence into expressive emojis
+- **Emoji → Text** — decodes emojis and explains what they mean
+- Quick emoji insert buttons for common emojis
+- Translation history saved in localStorage
+- Emoji rain animation after each translation
+- Copy to clipboard button
+- Ctrl+Enter keyboard shortcut
+
+## Demo
+
+Just open `index.html` in your browser. No build step needed.
+
+## How It Works
+
+The app sends your text to the Anthropic Claude API and gets back an emoji translation (or text explanation). Everything runs in the browser with plain HTML, CSS, and JavaScript.
+
+## Tech Stack
+
+- HTML5
+- CSS3 (animations, CSS variables)
+- Vanilla JavaScript (async/await, fetch API)
+- Claude AI API (claude-sonnet-4-20250514)
+
+## Setup
+
+1. Clone the repo
+2. Open `index.html` in your browser
+3. Start translating!
+
+> Note: Requires an Anthropic API key configured on the backend/proxy.
+
+## Screenshots
+
+![Emoji Translator App](./Screenshot%202026-05-28%20132233.png)
+
+## What I Learned
+
+- How to use the Fetch API with async/await
+- Working with external REST APIs
+- LocalStorage for persisting data
+- CSS animations and keyframes
+- DOM manipulation in vanilla JS
+
+---
+
+Made by Sri Vishnu Prasath P

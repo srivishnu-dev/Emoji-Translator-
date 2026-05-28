@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Emoji Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* color variables - easier to change later */
+    :root {
+      --bg: #0e0e14;
+      --card: #16161f;
+      --border: #2a2a3d;
+      --yellow: #f7c948;
+      --red: #ff6b6b;
+      --green: #6bffb8;
+      --text: #f0f0f5;
+      --gray: #6b6b8a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* background glow blobs */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: -200px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(247, 201, 72, 0.07), transparent 70%);
+      pointer-events: none;
+      animation: float1 8s ease-in-out infinite;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px;
+      right: -100px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(107, 255, 184, 0.06), transparent 70%);
+      pointer-events: none;
+      animation: float2 10s ease-in-out infinite;
+    }
+
+    @keyframes float1 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(40px, 30px); }
+    }
+
+    @keyframes float2 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-30px, -40px); }
+    }
+
+    /* header */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      animation: slideDown 0.6s ease;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo {
+      font-size: 2.8rem;
+      display: inline-block;
+      animation: wobble 2.5s ease-in-out infinite;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-6deg); }
+      50%       { transform: rotate(6deg); }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--yellow), var(--red));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--gray);
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 0.4rem;
+    }
+
+    /* mode toggle tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s ease 0.15s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tab-btn {
+      padding: 0.45rem 1.1rem;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--gray);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+      color: #0e0e14;
+      font-weight: 700;
+    }
+
+    .tab-btn:not(.active):hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* main card */
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.8rem;
+      position: relative;
+      animation: fadeUp 0.6s ease 0.25s both;
+    }
+
+    /* rainbow top border on card */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      border-radius: 20px 20px 0 0;
+      background: linear-gradient(90deg, var(--yellow), var(--red), var(--green));
+    }
+
+    label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 0.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      padding: 0.9rem;
+      resize: none;
+      outline: none;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--yellow);
+    }
+
+    textarea::placeholder {
+      color: var(--gray);
+    }
+
+    /* quick emoji chips */
+    .quick-emojis {
+      margin-top: 0.8rem;
+    }
+
+    .quick-label {
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 0.5rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .chip:hover {
+      border-color: var(--yellow);
+      transform: scale(1.2);
+      background: rgba(247, 201, 72, 0.08);
+    }
+
+    /* translate button */
+    .btn {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.85rem;
+      background: var(--yellow);
+      color: #0e0e14;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(247, 201, 72, 0.28);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* spinner inside button */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(0, 0, 0, 0.25);
+      border-top-color: #0e0e14;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* divider between input and output */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin: 1.2rem 0;
+      color: var(--gray);
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* output area */
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      min-height: 80px;
+      font-size: 1.35rem;
+      line-height: 1.8;
+      word-break: break-word;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+
+    .output-box.active {
+      border-color: var(--green);
+    }
+
+    .empty-msg {
+      color: var(--gray);
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 58px;
+    }
+
+    /* copy button inside output */
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--border);
+      border: none;
+      border-radius: 7px;
+      color: var(--gray);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      padding: 3px 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: none;
+    }
+
+    .copy-btn.show { display: block; }
+    .copy-btn:hover { background: var(--green); color: #0e0e14; }
+    .copy-btn.done  { background: var(--green); color: #0e0e14; }
+
+    /* history section */
+    .history {
+      width: 100%;
+      max-width: 640px;
+      margin-top: 1.5rem;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gray);
+      margin-bottom: 0.7rem;
+    }
+
+    .clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--gray);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.62rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.7rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      animation: fadeUp 0.25s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--yellow);
+    }
+
+    .hist-input {
+      color: var(--gray);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-arrow { color: var(--border); }
+    .hist-output { font-size: 1.1rem; }
+
+    /* toast notification */
+    .toast {
+      position: fixed;
+      bottom: 1.8rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--green);
+      color: #0e0e14;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.55rem 1.4rem;
+      border-radius: 50px;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* emoji rain effect */
+    .rain-container {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 100vh;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 50;
+    }
+
+    .drop {
+      position: absolute;
+      top: -40px;
+      animation: falling linear forwards;
+      opacity: 0.85;
+    }
+
+    @keyframes falling {
+      to {
+        transform: translateY(110vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    footer {
+      margin-top: 2rem;
+      color: var(--gray);
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-align: center;
+      animation: fadeUp 0.6s ease 0.4s both;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rain-container" id="rainContainer"></div>
+  <div class="toast" id="toast"></div>
+
+  <header>
+    <div class="logo">🌐</div>
+    <h1>Emoji Translator</h1>
+    <p class="subtitle">Text ↔ Emoji · Powered by AI</p>
+  </header>
+
+  <!-- mode switch -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchMode('text2emoji')">📝 → 😀 Text to Emoji</button>
+    <button class="tab-btn" onclick="switchMode('emoji2text')">😀 → 📝 Emoji to Text</button>
+  </div>
+
+  <div class="card">
+    <label id="inputLabel">Enter your text</label>
+    <textarea id="inputText" placeholder="Type something like: I love pizza and going to the beach..."></textarea>
+
+    <!-- quick emoji insert buttons (only shown in text→emoji mode) -->
+    <div class="quick-emojis" id="quickEmojis">
+      <div class="quick-label">Quick insert</div>
+      <div class="chips">
+        <span class="chip" onclick="addEmoji('😀')">😀</span>
+        <span class="chip" onclick="addEmoji('❤️')">❤️</span>
+        <span class="chip" onclick="addEmoji('🔥')">🔥</span>
+        <span class="chip" onclick="addEmoji('😂')">😂</span>
+        <span class="chip" onclick="addEmoji('🎉')">🎉</span>
+        <span class="chip" onclick="addEmoji('😎')">😎</span>
+        <span class="chip" onclick="addEmoji('💯')">💯</span>
+        <span class="chip" onclick="addEmoji('🚀')">🚀</span>
+        <span class="chip" onclick="addEmoji('💀')">💀</span>
+        <span class="chip" onclick="addEmoji('✨')">✨</span>
+      </div>
+    </div>
+
+    <button class="btn" id="translateBtn" onclick="runTranslation()">
+      <span class="spinner" id="spinner"></span>
+      <span id="btnLabel">✨ Translate</span>
+    </button>
+
+    <div class="divider">OUTPUT</div>
+
+    <label>Result</label>
+    <div class="output-box" id="outputBox">
+      <div class="empty-msg" id="emptyMsg">🤔 Translation will appear here</div>
+      <span id="outputText" style="display: none;"></span>
+      <button class="copy-btn" id="copyBtn" onclick="copyResult()">COPY</button>
+    </div>
+  </div>
+
+  <!-- translation history -->
+  <div class="history" id="historySection" style="display: none;">
+    <div class="history-top">
+      <span>Recent</span>
+      <button class="clear-btn" onclick="clearHistory()">Clear</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <footer>Built with HTML · CSS · JS · Claude AI</footer>
+
+  <script>
+    // track current mode
+    let currentMode = 'text2emoji';
+
+    // load history from localStorage (so it persists on refresh)
+    let translationHistory = JSON.parse(localStorage.getItem('emojiHistory') || '[]');
+
+    // switch between the two modes
+    function switchMode(mode) {
+      currentMode = mode;
+
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons[0].classList.toggle('active', mode === 'text2emoji');
+      buttons[1].classList.toggle('active', mode === 'emoji2text');
+
+      const label = document.getElementById('inputLabel');
+      const textarea = document.getElementById('inputText');
+      const quickSection = document.getElementById('quickEmojis');
+
+      if (mode === 'text2emoji') {
+        label.textContent = 'Enter your text';
+        textarea.placeholder = 'Type something like: I love pizza and going to the beach...';
+        quickSection.style.display = 'block';
+      } else {
+        label.textContent = 'Enter emojis to decode';
+        textarea.placeholder = '🍕❤️🌊😎 paste your emojis here...';
+        quickSection.style.display = 'none';
+      }
+
+      resetOutput();
+    }
+
+    // insert emoji at cursor position in textarea
+    function addEmoji(emoji) {
+      const ta = document.getElementById('inputText');
+      const pos = ta.selectionStart;
+      const current = ta.value;
+      ta.value = current.slice(0, pos) + emoji + current.slice(pos);
+      ta.focus();
+      ta.setSelectionRange(pos + emoji.length, pos + emoji.length);
+    }
+
+    // clear output area
+    function resetOutput() {
+      document.getElementById('emptyMsg').style.display = 'flex';
+      document.getElementById('outputText').style.display = 'none';
+      document.getElementById('copyBtn').classList.remove('show');
+      document.getElementById('outputBox').classList.remove('active');
+    }
+
+    // main function - calls the API and shows result
+    async function runTranslation() {
+      const userInput = document.getElementById('inputText').value.trim();
+
+      if (!userInput) {
+        showToast('Please enter some text 😅');
+        return;
+      }
+
+      // disable button and show spinner while loading
+      const btn = document.getElementById('translateBtn');
+      const spinner = document.getElementById('spinner');
+      const label = document.getElementById('btnLabel');
+
+      btn.disabled = true;
+      spinner.style.display = 'block';
+      label.textContent = 'Translating...';
+
+      // build prompt based on mode
+      let prompt;
+      if (currentMode === 'text2emoji') {
+        prompt = `Translate this text into expressive emojis only. Use multiple emojis to capture the meaning and emotion. Return ONLY emojis, no words or explanation.\n\nText: "${userInput}"`;
+      } else {
+        prompt = `Decode these emojis and explain what they mean in casual English. Keep it short (1-2 sentences) and fun.\n\nEmojis: "${userInput}"`;
+      }
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [
+              { role: 'user', content: prompt }
+            ]
+          })
+        });
+
+        const data = await res.json();
+        const result = data.content?.[0]?.text?.trim() || '❌ Something went wrong';
+
+        displayOutput(result);
+        saveToHistory(userInput, result);
+
+        // emoji rain only for text→emoji mode
+        if (currentMode === 'text2emoji') {
+          doEmojiRain(result);
+        }
+
+      } catch (err) {
+        console.error('API error:', err);
+        displayOutput('⚠️ Network error. Please try again.');
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+        label.textContent = '✨ Translate';
+      }
+    }
+
+    // show result with typewriter animation
+    function displayOutput(text) {
+      document.getElementById('emptyMsg').style.display = 'none';
+      document.getElementById('outputBox').classList.add('active');
+      document.getElementById('copyBtn').classList.add('show');
+
+      const outputEl = document.getElementById('outputText');
+      outputEl.style.display = 'inline';
+      outputEl.textContent = '';
+
+      let i = 0;
+      const timer = setInterval(() => {
+        outputEl.textContent += text[i];
+        i++;
+        if (i >= text.length) clearInterval(timer);
+      }, 28);
+    }
+
+    // copy output to clipboard
+    function copyResult() {
+      const text = document.getElementById('outputText').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'COPIED!';
+        btn.classList.add('done');
+        showToast('Copied! 📋');
+        setTimeout(() => {
+          btn.textContent = 'COPY';
+          btn.classList.remove('done');
+        }, 2000);
+      });
+    }
+
+    // save to history array and localStorage
+    function saveToHistory(input, output) {
+      translationHistory.unshift({ input, output, mode: currentMode });
+      if (translationHistory.length > 10) translationHistory.pop();
+      localStorage.setItem('emojiHistory', JSON.stringify(translationHistory));
+      renderHistory();
+    }
+
+    // render history items in the UI
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const section = document.getElementById('historySection');
+
+      if (translationHistory.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = 'block';
+
+      // show last 5 only
+      list.innerHTML = translationHistory.slice(0, 5).map(item => {
+        const safeInput = item.input.replace(/'/g, "\\'");
+        return `
+          <div class="history-item" onclick="loadHistory('${safeInput}', '${item.mode}')">
+            <span class="hist-input">${escHtml(item.input)}</span>
+            <span class="hist-arrow">→</span>
+            <span class="hist-output">${item.output.slice(0, 18)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // click on history item to reload it
+    function loadHistory(input, mode) {
+      switchMode(mode);
+      document.getElementById('inputText').value = input;
+    }
+
+    function clearHistory() {
+      translationHistory = [];
+      localStorage.removeItem('emojiHistory');
+      renderHistory();
+    }
+
+    // escape html to prevent xss in history display
+    function escHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // show bottom toast notification
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // drop emojis from the top of screen
+    function doEmojiRain(emojiString) {
+      const container = document.getElementById('rainContainer');
+      const emojis = [...emojiString].filter(c => c.trim() !== '');
+
+      if (emojis.length === 0) return;
+
+      for (let i = 0; i < 14; i++) {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'drop';
+          el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          el.style.left = Math.random() * 100 + 'vw';
+          el.style.fontSize = (1 + Math.random() * 0.8) + 'rem';
+          el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+          container.appendChild(el);
+
+          // remove after animation ends
+          setTimeout(() => el.remove(), 3500);
+        }, i * 110);
+      }
+    }
+
+    // ctrl+enter shortcut
+    document.getElementById('inputText').addEventListener('keydown', function(e) {
+      if (e.ctrlKey && e.key === 'Enter') {
+        runTranslation();
+      }
+    });
+
+    // load history on page start
+    renderHistory();
+  </script>
+
+</body>
+</html>
